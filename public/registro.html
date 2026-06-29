@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crear cuenta - Tienda en linea</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --bg: #FAFAF8; --surface: #FFFFFF; --ink: #1C1C1A; --ink-soft: #6B6B66;
+        --line: #E8E6E0; --accent: #E8602C; --accent-dark: #C84F22;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; color: var(--ink); }
+    .caja { background: var(--surface); border: 1px solid var(--line); padding: 40px; border-radius: 16px; width: 340px; }
+    h1 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 24px; margin: 0 0 24px; letter-spacing: -0.01em; }
+    label { font-size: 13px; color: var(--ink-soft); display: block; margin-bottom: 6px; }
+    input { width: 100%; padding: 11px 12px; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 8px; box-sizing: border-box; font-family: 'Inter', sans-serif; font-size: 14px; }
+    input:focus { outline: none; border-color: var(--accent); }
+    button { width: 100%; padding: 12px; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-weight: 500; font-size: 14px; cursor: pointer; transition: background .15s; }
+    button:hover { background: var(--accent-dark); }
+    p.enlace { text-align: center; margin-top: 18px; font-size: 13px; color: var(--ink-soft); }
+    a { color: var(--ink); font-weight: 500; text-decoration: none; }
+    a:hover { color: var(--accent); }
+    #mensaje { text-align: center; font-size: 13px; margin-top: 12px; min-height: 16px; }
+</style>
+</head>
+<body>
+<div class="caja">
+    <h1>Crear cuenta</h1>
+    <form id="formRegistro">
+        <label for="nombre">Nombre completo</label>
+        <input type="text" id="nombre" required>
+        <label for="email">Correo electronico</label>
+        <input type="email" id="email" required>
+        <label for="password">Contrasena</label>
+        <input type="password" id="password" required>
+        <label for="telefono">Telefono (opcional)</label>
+        <input type="text" id="telefono">
+        <button type="submit">Registrarme</button>
+    </form>
+    <p id="mensaje"></p>
+    <p class="enlace">Ya tienes cuenta? <a href="login.html">Inicia sesion</a></p>
+</div>
+
+<script>
+document.getElementById('formRegistro').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nombre = document.getElementById('nombre').value;
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const telefono = document.getElementById('telefono').value;
+    const mensaje = document.getElementById('mensaje');
+
+    try {
+        const respuesta = await fetch('/api/auth/registro', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nombre, email, password, telefono })
+        });
+        const datos = await respuesta.json();
+
+        if (respuesta.ok) {
+            localStorage.setItem('token', datos.token);
+            mensaje.style.color = '#3B7A4E';
+            mensaje.textContent = 'Registro exitoso, redirigiendo...';
+            setTimeout(() => window.location.href = 'catalogo.html', 900);
+        } else {
+            mensaje.style.color = '#99453A';
+            mensaje.textContent = datos.mensaje;
+        }
+    } catch (error) {
+        mensaje.style.color = '#99453A';
+        mensaje.textContent = 'Error de conexion con el servidor';
+    }
+});
+</script>
+</body>
+</html>

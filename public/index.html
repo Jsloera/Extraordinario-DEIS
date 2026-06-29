@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tienda en linea</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --bg: #FAFAF8; --surface: #FFFFFF; --ink: #1C1C1A; --ink-soft: #6B6B66;
+        --line: #E8E6E0; --accent: #E8602C; --accent-dark: #C84F22;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; color: var(--ink); }
+    .caja { background: var(--surface); border: 1px solid var(--line); padding: 40px; border-radius: 16px; width: 360px; text-align: center; }
+    h1 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 24px; margin: 0 0 16px; }
+    p#estado { color: var(--ink-soft); font-size: 14px; margin-bottom: 20px; }
+    button { padding: 11px 18px; border: none; border-radius: 8px; font-weight: 500; font-size: 14px; cursor: pointer; margin-top: 10px; width: 100%; }
+    #btnCatalogo { background: var(--accent); color: #fff; }
+    #btnCatalogo:hover { background: var(--accent-dark); }
+    #btnSalir { background: var(--surface); color: var(--ink-soft); border: 1px solid var(--line); }
+    #btnSalir:hover { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="caja">
+    <h1>Tienda en linea</h1>
+    <p id="estado">Verificando sesion...</p>
+    <button id="btnCatalogo" style="display:none">Ver catalogo</button>
+    <button id="btnSalir" style="display:none">Cerrar sesion</button>
+</div>
+
+<script>
+const token = localStorage.getItem('token');
+const estado = document.getElementById('estado');
+const btnSalir = document.getElementById('btnSalir');
+const btnCatalogo = document.getElementById('btnCatalogo');
+
+btnCatalogo.addEventListener('click', () => window.location.href = 'catalogo.html');
+
+if (!token) {
+    estado.textContent = 'No has iniciado sesion';
+    setTimeout(() => window.location.href = 'login.html', 1200);
+} else {
+    fetch('/api/perfil', {
+        headers: { 'Authorization': 'Bearer ' + token }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.usuario) {
+            estado.textContent = 'Sesion activa: ' + data.usuario.email;
+            btnSalir.style.display = 'inline-block';
+            btnCatalogo.style.display = 'inline-block';
+        } else {
+            estado.textContent = 'Sesion invalida';
+            setTimeout(() => window.location.href = 'login.html', 1200);
+        }
+    });
+}
+
+btnSalir.addEventListener('click', () => {
+    localStorage.removeItem('token');
+    window.location.href = 'login.html';
+});
+</script>
+</body>
+</html>

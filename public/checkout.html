@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confirmar compra - Tienda en linea</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --bg: #FAFAF8; --surface: #FFFFFF; --ink: #1C1C1A; --ink-soft: #6B6B66;
+        --line: #E8E6E0; --accent: #E8602C; --accent-dark: #C84F22;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; display: flex; justify-content: center; padding: 48px 16px; color: var(--ink); }
+    .contenedor { background: var(--surface); border: 1px solid var(--line); padding: 36px; border-radius: 16px; width: 420px; }
+    h1 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 24px; margin: 0 0 4px; }
+    h2 { font-family: 'Fraunces', serif; font-weight: 500; font-size: 15px; margin: 28px 0 12px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+    label { font-size: 13px; color: var(--ink-soft); display: block; margin-bottom: 6px; }
+    input { width: 100%; padding: 11px 12px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 8px; box-sizing: border-box; font-family: 'Inter', sans-serif; font-size: 14px; }
+    input:focus { outline: none; border-color: var(--accent); }
+    .resumenItem { display: flex; justify-content: space-between; font-size: 14px; padding: 6px 0; color: var(--ink); }
+    .totalFinal { font-weight: 600; margin-top: 8px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 16px; }
+    button { width: 100%; padding: 13px; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-weight: 500; font-size: 14px; cursor: pointer; margin-top: 8px; transition: background .15s; }
+    button:hover { background: var(--accent-dark); }
+    #mensaje { text-align: center; font-size: 13px; margin-top: 12px; min-height: 16px; }
+</style>
+</head>
+<body>
+<div class="contenedor">
+    <h1>Confirmar compra</h1>
+
+    <h2>Resumen del pedido</h2>
+    <div id="resumen"></div>
+    <p class="resumenItem totalFinal" id="totalFinal">Total: $0.00</p>
+
+    <h2>Direccion de envio</h2>
+    <form id="formCheckout">
+        <input type="text" id="calle" placeholder="Calle" required>
+        <input type="text" id="numero" placeholder="Numero" required>
+        <input type="text" id="colonia" placeholder="Colonia" required>
+        <input type="text" id="ciudad" placeholder="Ciudad" required>
+        <input type="text" id="estado" placeholder="Estado" required>
+        <input type="text" id="codigoPostal" placeholder="Codigo postal" required>
+        <button type="submit">Confirmar compra</button>
+    </form>
+    <p id="mensaje"></p>
+</div>
+
+<script>
+const token = localStorage.getItem('token');
+if (!token) window.location.href = 'login.html';
+
+const carrito = JSON.parse(localStorage.getItem('carrito')) || [];
+
+if (carrito.length === 0) {
+    window.location.href = 'catalogo.html';
+}
+
+function mostrarResumen() {
+    const resumen = document.getElementById('resumen');
+    let total = 0;
+    carrito.forEach(item => {
+        total += item.precio * item.cantidad;
+        const div = document.createElement('div');
+        div.className = 'resumenItem';
+        div.innerHTML = `<span>${item.nombre} x${item.cantidad}</span><span>$${(item.precio * item.cantidad).toFixed(2)}</span>`;
+        resumen.appendChild(div);
+    });
+    document.getElementById('totalFinal').textContent = 'Total: $' + total.toFixed(2);
+}
+
+document.getElementById('formCheckout').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const mensaje = document.getElementById('mensaje');
+
+    const direccionDatos = {
+        calle: document.getElementById('calle').value,
+        numero: document.getElementById('numero').value,
+        colonia: document.getElementById('colonia').value,
+        ciudad: document.getElementById('ciudad').value,
+        estado: document.getElementById('estado').value,
+        codigoPostal: document.getElementById('codigoPostal').value
+    };
+
+    try {
+        const resDireccion = await fetch('/api/direcciones', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify(direccionDatos)
+        });
+        const direccionCreada = await resDireccion.json();
+
+        if (!resDireccion.ok) {
+            mensaje.style.color = '#99453A';
+            mensaje.textContent = direccionCreada.mensaje;
+            return;
+        }
+
+        const productosParaPedido = carrito.map(item => ({
+            productoId: item.productoId,
+            cantidad: item.cantidad
+        }));
+
+        const resPedido = await fetch('/api/pedidos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ direccionId: direccionCreada.id, productos: productosParaPedido })
+        });
+        const pedidoCreado = await resPedido.json();
+
+        if (resPedido.ok) {
+            localStorage.removeItem('carrito');
+            mensaje.style.color = '#3B7A4E';
+            mensaje.textContent = 'Compra confirmada. Pedido #' + pedidoCreado.pedidoId;
+            setTimeout(() => window.location.href = 'catalogo.html', 1800);
+        } else {
+            mensaje.style.color = '#99453A';
+            mensaje.textContent = pedidoCreado.mensaje;
+        }
+    } catch (error) {
+        mensaje.style.color = '#99453A';
+        mensaje.textContent = 'Error de conexion con el servidor';
+    }
+});
+
+mostrarResumen();
+</script>
+</body>
+</html>
